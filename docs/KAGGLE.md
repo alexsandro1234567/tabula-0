@@ -6,6 +6,61 @@ result-submission track. Kaggle features change over time; the steps below use
 the usual *Datasets*, *Notebooks* and *Code Competitions* model. Where a
 feature is not available, the equivalent hosted operation is noted.
 
+## 0. Public resources
+
+TABULA-0 uses the repository name on Kaggle under owner
+[`alexsandro135jg`](https://www.kaggle.com/alexsandro135jg):
+
+| Resource | Kaggle ID | URL |
+|---|---|---|
+| Dataset | `alexsandro135jg/tabula-0` | https://www.kaggle.com/datasets/alexsandro135jg/tabula-0 |
+| Notebook | `alexsandro135jg/tabula-0` | https://www.kaggle.com/code/alexsandro135jg/tabula-0 |
+
+The public dataset is a snapshot of this repository (`README.md`, `LICENSE`,
+`tabula/`, `docs/`, `examples/`, `kaggle/`, `tests/`) plus
+`data/dev_seed_public.txt`. It uses the **Apache-2.0** license and the public
+development seed `0`; official evaluation seeds remain hidden.
+
+The public notebook attaches the dataset, runs `run_selfcheck(seed=0)`,
+compares the T3 reference planner with the random baseline, and evaluates the
+random baseline on the reference ladder. Internet access is not required.
+
+### 0.1 Publishing or updating the dataset
+
+Web upload (no CLI needed):
+
+1. Create a zip archive whose **root** contains `README.md`, `LICENSE`,
+   `tabula/`, `docs/`, `examples/`, `kaggle/`, `tests/` and `data/` (exclude
+   `dataset-metadata.json`).
+2. On Kaggle open **Create → New Dataset** (or
+   <https://www.kaggle.com/datasets/create>), upload the zip, set the title to
+   `TABULA-0` (slug `tabula-0`), add the subtitle
+   `Zero-pretrain generator-native benchmark from AGI to ASI and beyond`, and
+   select the **Apache 2.0** license.
+3. Publish the dataset publicly.
+
+With the Kaggle CLI and API credentials configured (`~/.kaggle/kaggle.json` or
+`KAGGLE_USERNAME` + `KAGGLE_KEY`), keep `dataset-metadata.json` next to the
+files and run:
+
+```powershell
+kaggle datasets create -p upload\dataset
+kaggle datasets version -p upload\dataset -m "Update TABULA-0 package"
+```
+
+### 0.2 Publishing or updating the notebook
+
+Import `tabula-0.ipynb` from the Kaggle notebook editor (or push it with the
+CLI using `kernel-metadata.json` next to the notebook):
+
+```powershell
+kaggle kernels push -p upload\notebook
+```
+
+Attach the `alexsandro135jg/tabula-0` dataset as input, keep internet disabled,
+and run the notebook. Its URL is
+`https://www.kaggle.com/code/alexsandro135jg/tabula-0`.
+
 ## 1. Three tracks
 
 | Track | Who participates | How it runs | Pros | Cons |
@@ -22,7 +77,7 @@ ingestion and offline review.
 
 ### 2.1 Public dataset
 
-Publish a Dataset `tabula-0-dev` containing:
+Publish a Dataset `alexsandro135jg/tabula-0` (see Section 0) containing:
 
 ```text
 tabula/                  # this package (trusted harness)
@@ -70,7 +125,7 @@ T1 specialist cannot hide T2/T3/T5 failures.
 
 ### 2.4 Operational steps
 
-1. Create Dataset `tabula-0-dev` with the package and template.
+1. Create Dataset `alexsandro135jg/tabula-0` with the package and template.
 2. Create a Code Competition; attach the Dataset; disable internet in the
    sandbox.
 3. On the rerun host (outside the sandbox), draw the hidden seed, run

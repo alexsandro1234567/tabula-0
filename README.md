@@ -141,7 +141,7 @@ tabula0/
   LICENSE            Apache-2.0
   docs/
     SPEC.md           full benchmark design and AGI coverage
-    KAGGLE.md         Kaggle competition and Frontier API track
+    KAGGLE.md         public Kaggle dataset/notebook, competition and Frontier API track
     PROTOCOL.md       JSON/HTTP agent protocol and task formats
     SUBMISSION.md     result submission format and validator
   tabula/
@@ -162,6 +162,8 @@ tabula0/
     api_agent_server.py
   kaggle/
     submission_template.py
+  data/
+    dev_seed_public.txt  public development seed for Kaggle examples
   tests/
     test_tabula.py
 ```
