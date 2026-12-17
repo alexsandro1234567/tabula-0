@@ -105,7 +105,7 @@ Requires Python 3.11+ and no external dependencies (there is no build/config
 file in this repository on purpose; run from the repository root).
 
 ```powershell
-python -m unittest discover -s tests -v   # 22 tests
+python -m unittest discover -s tests -v   # 24 tests
 python -m tabula.cli selfcheck             # determinism, solvability, submission validation
 python examples/demo.py                    # reference baselines and oracle sanity
 python -m tabula.cli demo --levels 4,8,16 --families T1,T2,T3,T5
@@ -162,6 +162,10 @@ tabula0/
     api_agent_server.py
   kaggle/
     submission_template.py
+    competition/
+      generate_competition.py  static T1 Community Competition generator (secret seed via CLI)
+      pages/          English Competition page templates (description, rules, evaluation, data)
+      README.md       generator usage
   data/
     dev_seed_public.txt  public development seed for Kaggle examples
   tests/

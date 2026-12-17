@@ -1,10 +1,13 @@
 # TABULA-0 on Kaggle
 
-This document describes how to turn the reference package into a Kaggle code
-competition (open track), a hosted endpoint track (Frontier), and an offline
-result-submission track. Kaggle features change over time; the steps below use
-the usual *Datasets*, *Notebooks* and *Code Competitions* model. Where a
-feature is not available, the equivalent hosted operation is noted.
+This document describes the public TABULA-0 resources on Kaggle, the static
+Community Prediction Competition (a fixed, zero-prize, one-year public edition
+of the T1 Mealy-machine induction task), and how to turn the reference package
+into a Kaggle code competition (open track), a hosted endpoint track
+(Frontier), and an offline result-submission track. Kaggle features change over
+time; the steps below use the usual *Datasets*, *Notebooks*, *Community
+Competition* and *Code Competition* models. Where a feature is not available,
+the equivalent hosted operation is noted.
 
 ## 0. Public resources
 
@@ -15,6 +18,7 @@ TABULA-0 uses the repository name on Kaggle under owner
 |---|---|---|
 | Dataset | `alexsandro135jg/tabula-0` | https://www.kaggle.com/datasets/alexsandro135jg/tabula-0 |
 | Notebook | `alexsandro135jg/tabula-0` | https://www.kaggle.com/code/alexsandro135jg/tabula-0 |
+| Competition | `tabula-0` | https://www.kaggle.com/competitions/tabula-0 |
 
 The public dataset is a snapshot of this repository (`README.md`, `LICENSE`,
 `tabula/`, `docs/`, `examples/`, `kaggle/`, `tests/`) plus
@@ -24,6 +28,10 @@ development seed `0`; official evaluation seeds remain hidden.
 The public notebook attaches the dataset, runs `run_selfcheck(seed=0)`,
 compares the T3 reference planner with the random baseline, and evaluates the
 random baseline on the reference ladder. Internet access is not required.
+
+The public competition is a fixed T1 Mealy-machine prediction edition generated
+with a separate secret seed. Its generated CSVs and `solution.csv` are **not**
+stored in this repository; only the generator and page templates are shipped.
 
 ### 0.1 Publishing or updating the dataset
 
@@ -61,7 +69,81 @@ Attach the `alexsandro135jg/tabula-0` dataset as input, keep internet disabled,
 and run the notebook. Its URL is
 `https://www.kaggle.com/code/alexsandro135jg/tabula-0`.
 
+### 0.3 Community Prediction Competition (zero prize, one year)
+
+TABULA-0 also has a public **Community Prediction Competition** at
+`https://www.kaggle.com/competitions/tabula-0` (slug `tabula-0`). It is a
+fixed, static prediction edition of the T1 Mealy-machine induction task and is
+separate from the three official ladder tracks below.
+
+**Kaggle platform limits (checked at preparation time):**
+
+- Community Competitions are no-cost and self-service; anybody with a Kaggle
+  account is eligible to host or enter one.
+- Offering prizes is optional (up to $25,000 in value). This competition offers
+  **zero prize**: prizes are disabled, so no `reward` is configured and
+  `numPrizes` is 0. Prize configuration locks after launch.
+- Kaggle has no "forever" or indefinite End Date for Community Competitions:
+  the UI requires an End Date within one year of launch ("Pick a date within
+  one year") and locks the date after launch for non-admin hosts. Kaggle's
+  "Ongoing" Getting Started competitions are curated by Kaggle, and Kaggle
+  Benchmarks are continuous leaderboards but not competitions. This edition
+  therefore runs for one year.
+
+**Competition data (`train.csv`, `test.csv`, `sample_submission.csv`,
+`solution.csv`):**
+
+- Each row is one held-out query sequence for a hidden minimal deterministic
+  Mealy machine with 2 binary inputs, 2 binary outputs, `n_states` states (3-8)
+  and an unknown initial state. The target is the exact output bit string.
+- `observed_traces` is a JSON list of `[input, output]` pairs from reset: the
+  full W-method suite `P·(I ∪ {ε})·W` plus transition traces `P·I`, built from
+  a state cover `P` and greedy characterization set `W`.
+- `train.csv`: 20 machines at states 3-6 (5 per size), 6 queries per machine =
+  120 labeled rows. `test.csv`: 48 machines at states 3-8 (8 per size), 6
+  queries per machine = 288 feature-only rows.
+- Query length is `max(8, 2 * n_states)`; queries are distinct and none is a
+  prefix of an observed trace. `solution.csv` marks 24 machines (4 per size)
+  and 144 rows `Public`, and 24 machines / 144 rows `Private`.
+- Scoring uses Kaggle's built-in **Accuracy** metric: a row is correct only if
+  the whole predicted bit string exactly matches the hidden target.
+  `sample_submission.csv` contains all-zero placeholder strings.
+
+**Reproducible generator (seed supplied only via CLI):**
+
+```powershell
+python -B kaggle/competition/generate_competition.py --seed "<secret>" --out <dir>
+```
+
+The generator writes the four CSVs to `<dir>`; page templates live in
+`kaggle/competition/pages/`. Generate into a private local folder outside the
+repository (for example `D:\Nova pasta\tabula0-kaggle\competition`). The
+secret competition seed, generated CSVs and `solution.csv` must never be
+committed or uploaded as participant data. All generated machines and queries
+can be replayed with an internal state-merging solver; that solver is not
+shipped in this repository.
+
+**Manual publication flow (host):**
+
+1. Open `https://www.kaggle.com/competitions/new`, choose **Community
+   Competition → Prediction / Machine Learning Competition**.
+2. Title `TABULA-0`, slug `tabula-0`, visibility **Public**, join policy
+   **Anyone**; leave **prizes disabled** (zero prize).
+3. Upload `train.csv` and `test.csv` to the **Data** tab. Never upload
+   `solution.csv` there.
+4. Configure the built-in **Accuracy** metric with `solution.csv`
+   (`id,target,Usage`) and `sample_submission.csv` (`id,target`).
+5. Paste `description.md`, `rules.md`, `evaluation.md` and
+   `data-description.md` from `kaggle/competition/pages/` into the
+   corresponding pages.
+6. Set the End Date to the latest date accepted within one year (for example,
+   `2027-12-17` when launching on `2026-12-17`), test with the sample and
+   perfect submissions, verify the launch checklist, and launch.
+
 ## 1. Three tracks
+
+The public Community Prediction Competition in Section 0.3 is a companion
+practice edition; the official capability ladder uses the three tracks below.
 
 | Track | Who participates | How it runs | Pros | Cons |
 |---|---|---|---|---|
@@ -202,3 +284,7 @@ closed-model measurement.
 - [ ] Gate thresholds are frozen before submissions open.
 - [ ] Result submissions are validated with `validate_submission` before
       ingestion.
+- [ ] Competition prizes stay disabled (zero prize) and the End Date stayed
+      within Kaggle's one-year limit before launch.
+- [ ] The competition seed, `solution.csv` and perfect test submission are
+      never committed to the repository or uploaded as participant data.

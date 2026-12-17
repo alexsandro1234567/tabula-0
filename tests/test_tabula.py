@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import csv
+import importlib.util
+import json
+import tempfile
 import unittest
-from collections import deque
+from collections import Counter, deque
+from pathlib import Path
 
 from tabula import (
     CSPFamily,
@@ -298,6 +303,119 @@ class TestSubmissionAndSelfcheck(unittest.TestCase):
     def test_selfcheck_passes(self):
         result = run_selfcheck(seed=0)
         self.assertTrue(result["ok"], result["checks"])
+
+
+def _load_competition_generator():
+    root = Path(__file__).resolve().parents[1]
+    path = root / "kaggle" / "competition" / "generate_competition.py"
+    spec = importlib.util.spec_from_file_location("tabula_competition_generator", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def _read_csv(path):
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        return list(reader)
+
+
+class TestCompetitionGenerator(unittest.TestCase):
+    def test_generator_outputs_and_split(self):
+        generator = _load_competition_generator()
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = generator.generate_competition("unit-test-seed-0", tmp)
+            self.assertEqual(
+                summary,
+                {
+                    "train_machines": 20,
+                    "train_rows": 120,
+                    "test_machines": 48,
+                    "test_rows": 288,
+                    "public_rows": 144,
+                    "private_rows": 144,
+                },
+            )
+            root = Path(tmp)
+            train_rows = _read_csv(root / "train.csv")
+            test_rows = _read_csv(root / "test.csv")
+            sample_rows = _read_csv(root / "sample_submission.csv")
+            solution_rows = _read_csv(root / "solution.csv")
+
+            self.assertEqual(len(train_rows), 120)
+            self.assertEqual(len(test_rows), 288)
+            self.assertEqual(len(sample_rows), 288)
+            self.assertEqual(len(solution_rows), 288)
+            self.assertEqual(
+                list(train_rows[0]),
+                [
+                    "id",
+                    "machine_id",
+                    "n_states",
+                    "n_inputs",
+                    "n_outputs",
+                    "observed_traces",
+                    "query",
+                    "target",
+                ],
+            )
+            self.assertNotIn("target", test_rows[0])
+            self.assertEqual([r["id"] for r in sample_rows], [r["id"] for r in test_rows])
+            self.assertEqual([r["id"] for r in solution_rows], [r["id"] for r in test_rows])
+            self.assertEqual(Counter(r["Usage"] for r in solution_rows), {"Public": 144, "Private": 144})
+
+            solution = {r["id"]: r for r in solution_rows}
+            sample = {r["id"]: r for r in sample_rows}
+            by_machine = {}
+            for row in test_rows:
+                by_machine.setdefault(row["machine_id"], []).append(row)
+            self.assertEqual(len(by_machine), 48)
+            for n_states in range(3, 9):
+                self.assertEqual(
+                    sum(1 for rows in by_machine.values() if int(rows[0]["n_states"]) == n_states),
+                    8,
+                )
+            for rows in by_machine.values():
+                self.assertEqual(len(rows), 6)
+                n_states = int(rows[0]["n_states"])
+                traces = json.loads(rows[0]["observed_traces"])
+                self.assertTrue(traces)
+                prefixes = set()
+                keys = []
+                for text, out in traces:
+                    self.assertEqual(len(text), len(out))
+                    self.assertTrue(text and set(text) <= {"0", "1"})
+                    self.assertTrue(set(out) <= {"0", "1"})
+                    keys.append((len(text), text))
+                    for index in range(1, len(text) + 1):
+                        prefixes.add(text[:index])
+                self.assertEqual(keys, sorted(keys))
+                usages = {solution[row["id"]]["Usage"] for row in rows}
+                self.assertEqual(len(usages), 1)
+                for row in rows:
+                    query = row["query"]
+                    self.assertEqual(len(query), max(8, 2 * n_states))
+                    self.assertNotIn(query, prefixes)
+                    self.assertTrue(set(query) <= {"0", "1"})
+                    self.assertEqual(
+                        sample[row["id"]]["target"], "0" * len(query)
+                    )
+            for row in train_rows:
+                self.assertEqual(len(row["target"]), len(row["query"]))
+                self.assertTrue(set(row["target"]) <= {"0", "1"})
+
+    def test_generator_is_deterministic(self):
+        generator = _load_competition_generator()
+        names = ("train.csv", "test.csv", "sample_submission.csv", "solution.csv")
+        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
+            generator.generate_competition("unit-test-seed-0", first)
+            generator.generate_competition("unit-test-seed-0", second)
+            for name in names:
+                self.assertEqual(
+                    (Path(first) / name).read_bytes(),
+                    (Path(second) / name).read_bytes(),
+                )
 
 
 if __name__ == "__main__":
